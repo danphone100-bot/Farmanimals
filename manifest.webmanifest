@@ -1,0 +1,13 @@
+{
+  "name": "Animal Dice",
+  "short_name": "Dice",
+  "description": "Weighted animal dice: Duck ×6, Goat ×3, Horse ×1, Fox ×1, Cow ×1, Pig ×1.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

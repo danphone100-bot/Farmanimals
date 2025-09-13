@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#4f46e5">
+  <title>Animal Dice</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" sizes="192x192" href="icon-192.png">
+  <link rel="icon" sizes="512x512" href="icon-512.png">
+  <style>
+    :root { --border:#d1d5db; --ink:#111827; --muted:#6b7280; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+                   Ubuntu, Cantarell, "Helvetica Neue", "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #eef2ff, #ecfdf5);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap { width: min(680px, 100%); padding: 20px; }
+    h1 { margin: 0 0 4px; font-size: 28px; }
+    p { margin: 0 0 16px; color: var(--muted); }
+    .dice-row {
+      display: flex; gap: 16px; justify-content: center; align-items: center;
+      margin: 18px 0 14px;
+    }
+    .die {
+      width: 132px; aspect-ratio: 1/1;
+      border-radius: 22px;
+      background: #fff;
+      border: 2px solid var(--border);
+      box-shadow: 0 6px 20px rgba(0,0,0,.08);
+      display: grid; place-items: center;
+      user-select: none;
+      transition: transform .2s ease;
+    }
+    .die.spin { transform: rotate(8deg) scale(1.03); }
+    .face { text-align: center; }
+    .emoji { font-size: 56px; line-height: 1; }
+    .name  { margin-top: 6px; font-weight: 600; color: #374151; }
+    .controls { display: flex; gap: 10px; justify-content: center; align-items: center; }
+    button {
+      appearance: none; border: 2px solid #4f46e5; background: white; color: #111827;
+      padding: 12px 20px; border-radius: 14px; font-size: 18px; font-weight: 600;
+      box-shadow: 0 3px 10px rgba(79,70,229,.15);
+    }
+    button:active { transform: scale(.98); }
+    kbd { border:1px solid var(--border); background:#f9fafb; border-radius:6px; padding:2px 6px; font-size:12px; }
+    .foot { margin-top: 10px; text-align: center; color: var(--muted); font-size: 12px; }
+    .weights { margin-top: 8px; font-size: 12px; color: #4b5563; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Animal Dice</h1>
+    <p>Tap Roll — weighted animals</p>
+    <div class="weights">Duck ×6 · Goat ×3 · Horse ×1 · Fox ×1 · Cow ×1 · Pig ×1</div>
+
+    <div class="dice-row">
+      <div class="die" id="die1">
+        <div class="face">
+          <div class="emoji" id="emoji1">🦆</div>
+          <div class="name"  id="name1">Duck</div>
+        </div>
+      </div>
+      <div class="die" id="die2">
+        <div class="face">
+          <div class="emoji" id="emoji2">🐐</div>
+          <div class="name"  id="name2">Goat</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="rollBtn" type="button">Roll Dice</button>
+      <span class="hint" aria-hidden="true">or press <kbd>Space</kbd></span>
+    </div>
+
+    <div class="foot">Each pick is random from a 13-slot weighted bag.</div>
+  </div>
+
+  <script>
+    // Register the service worker for offline/app-like behavior
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(console.error);
+      });
+    }
+
+    // Weighted pool: 6 ducks, 3 goats, 1 of everything else
+    const pool = [
+      "Duck","Duck","Duck","Duck","Duck","Duck",
+      "Goat","Goat","Goat",
+      "Horse","Fox","Cow","Pig"
+    ];
+
+    const emojis = {
+      "Duck":"🦆",
+      "Goat":"🐐",
+      "Horse":"🐴",
+      "Fox":"🦊",
+      "Cow":"🐄",
+      "Pig":"🐖"
+    };
+
+    const die1 = document.getElementById("die1");
+    const die2 = document.getElementById("die2");
+    const emoji1 = document.getElementById("emoji1");
+    const name1  = document.getElementById("name1");
+    const emoji2 = document.getElementById("emoji2");
+    const name2  = document.getElementById("name2");
+    const rollBtn = document.getElementById("rollBtn");
+
+    function pick() {
+      const idx = Math.floor(Math.random() * pool.length);
+      const name = pool[idx];
+      return { name, emoji: emojis[name] };
+    }
+
+    function setFace(which, a) {
+      if (which === 1) { emoji1.textContent = a.emoji; name1.textContent = a.name; }
+      else { emoji2.textContent = a.emoji; name2.textContent = a.name; }
+    }
+
+    function rollOnce() {
+      const a1 = pick();
+      const a2 = pick();
+      setFace(1, a1);
+      setFace(2, a2);
+    }
+
+    let animTimer, shuffleTimer;
+    function rollDice() {
+      clearTimeout(animTimer);
+      clearInterval(shuffleTimer);
+      die1.classList.add("spin");
+      die2.classList.add("spin");
+
+      shuffleTimer = setInterval(() => {
+        setFace(1, pick());
+        setFace(2, pick());
+      }, 90);
+
+      animTimer = setTimeout(() => {
+        clearInterval(shuffleTimer);
+        rollOnce(); // final result
+        die1.classList.remove("spin");
+        die2.classList.remove("spin");
+      }, 750);
+    }
+
+    // Button click + touch
+    rollBtn.addEventListener("click", rollDice, { passive: true });
+    rollBtn.addEventListener("touchstart", (e) => { e.preventDefault(); rollDice(); }, { passive: false });
+
+    // Spacebar shortcut
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") { e.preventDefault(); rollDice(); }
+    });
+
+    // Shake to roll (simple): if acceleration magnitude spikes
+    if (window.DeviceMotionEvent) {
+      let last = 0;
+      window.addEventListener("devicemotion", (e) => {
+        const a = e.accelerationIncludingGravity;
+        if (!a) return;
+        const mag = Math.sqrt((a.x||0)**2 + (a.y||0)**2 + (a.z||0)**2);
+        const now = Date.now();
+        if (mag > 20 && now - last > 800) { // threshold + cooldown
+          last = now;
+          rollDice();
+        }
+      });
+    }
+  </script>
+</body>
+</html>
